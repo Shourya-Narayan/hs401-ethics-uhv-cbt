@@ -1,7 +1,8 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "hs401_cbt_state_v1";
+  const STORAGE_KEY = "hs401_cbt_state_v2";
+  const LEGACY_KEY = "hs401_cbt_state_v1";
   const OPT_LETTERS = ["A", "B", "C", "D"];
   const RING_CIRC = 314.16;
 
@@ -26,7 +27,21 @@
       if (raw) {
         const p = JSON.parse(raw);
         return {
-          theme: p.theme || "dark",
+          theme: p.theme || "light",
+          fontScale: p.fontScale || 1,
+          showPalette: p.showPalette !== false,
+          soundOn: Boolean(p.soundOn),
+          stats: p.stats || {},
+          bookmarks: Array.isArray(p.bookmarks) ? p.bookmarks : [],
+          wrongQueue: Array.isArray(p.wrongQueue) ? p.wrongQueue : [],
+          activeSession: p.activeSession || null
+        };
+      }
+      const legacy = localStorage.getItem(LEGACY_KEY);
+      if (legacy) {
+        const p = JSON.parse(legacy);
+        return {
+          theme: "light",
           fontScale: p.fontScale || 1,
           showPalette: p.showPalette !== false,
           soundOn: Boolean(p.soundOn),
@@ -38,7 +53,7 @@
       }
     } catch (_) {}
     return {
-      theme: "dark", fontScale: 1, showPalette: true, soundOn: false,
+      theme: "light", fontScale: 1, showPalette: true, soundOn: false,
       stats: {}, bookmarks: [], wrongQueue: [], activeSession: null
     };
   }
@@ -109,179 +124,218 @@
     } catch (_) {}
   }
 
-  // ==================== FULL-VIEWPORT CO-EXISTENCE FIELD ====================
-  const bgField = (() => {
-    let canvas, ctx, w = 0, h = 0, dpr = 1;
-    let nodes = [];
-    const pointer = { x: -9999, y: -9999 };
+  // ==================== BUILT-IN EXCALIDRAW SCRATCHPAD ====================
+  const scratchpad = (() => {
+    let canvas, ctx, wrap;
+    let strokes = [];
+    let activeStroke = null;
+    let tool = "pen";
+    let color = "ink";
+    let drawing = false;
+    let dpr = 1;
+
+    function resolveColor(c) {
+      if (c === "ink") return store.theme === "dark" ? "#f3f3f8" : "#1e1e24";
+      return c;
+    }
 
     function resize() {
-      canvas = $("bg-field-canvas");
-      if (!canvas) return;
+      canvas = $("scratch-canvas");
+      wrap = $("sketch-wrap");
+      if (!canvas || !wrap) return;
+      const r = wrap.getBoundingClientRect();
+      if (!r.width || !r.height) return;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
+      canvas.width = Math.floor(r.width * dpr);
+      canvas.height = Math.floor(r.height * dpr);
       ctx = canvas.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      const targetCount = Math.max(28, Math.min(54, Math.round((w * h) / 29000)));
-      if (nodes.length !== targetCount) {
-        nodes = Array.from({ length: targetCount }, (_, i) => ({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.22,
-          vy: (Math.random() - 0.5) * 0.22,
-          r: 1.2 + Math.random() * 1.3,
-          hue: i % 3 === 0 ? "cyan" : i % 3 === 1 ? "indigo" : "emerald"
-        }));
-      }
+      redraw();
     }
 
-    function step() {
-      if (!ctx) return;
-      ctx.clearRect(0, 0, w, h);
-      const isLight = store.theme === "light";
-      const linkDist = 152;
-      const mouseDist = 200;
+    function drawSketchRect(c, x1, y1, x2, y2) {
+      const x = Math.min(x1, x2), y = Math.min(y1, y2);
+      const w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+      if (w < 2 && h < 2) return;
+      const r = Math.min(10, w / 4, h / 4);
+      const pass = (ox, oy) => {
+        c.beginPath();
+        c.moveTo(x + r + ox, y + oy);
+        c.lineTo(x + w - r + ox, y + oy * 0.6);
+        c.quadraticCurveTo(x + w + ox, y + oy, x + w + ox, y + r + oy);
+        c.lineTo(x + w + ox * 0.7, y + h - r + oy);
+        c.quadraticCurveTo(x + w + ox, y + h + oy, x + w - r + ox, y + h + oy);
+        c.lineTo(x + r + ox, y + h + oy * 0.6);
+        c.quadraticCurveTo(x + ox, y + h + oy, x + ox, y + h - r + oy);
+        c.lineTo(x + ox * 0.6, y + r + oy);
+        c.quadraticCurveTo(x + ox, y + oy, x + r + ox, y + oy);
+        c.stroke();
+      };
+      pass(0, 0);
+      c.save();
+      c.globalAlpha *= 0.45;
+      pass(1.3, 1.1);
+      c.restore();
+    }
 
-      for (let i = 0; i < nodes.length; i++) {
-        const n = nodes[i];
-        n.x += n.vx; n.y += n.vy;
-        if (n.x < -20) n.x = w + 20; else if (n.x > w + 20) n.x = -20;
-        if (n.y < -20) n.y = h + 20; else if (n.y > h + 20) n.y = -20;
+    function drawSketchArrow(c, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 4) return;
+      const ang = Math.atan2(dy, dx);
+      const mx = (x1 + x2) / 2 - dy * 0.06;
+      const my = (y1 + y2) / 2 + dx * 0.06;
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.quadraticCurveTo(mx, my, x2, y2);
+      c.stroke();
+      const head = Math.min(16, Math.max(9, len * 0.22));
+      c.beginPath();
+      c.moveTo(x2 - head * Math.cos(ang - 0.48), y2 - head * Math.sin(ang - 0.48));
+      c.lineTo(x2, y2);
+      c.lineTo(x2 - head * Math.cos(ang + 0.48), y2 - head * Math.sin(ang + 0.48));
+      c.stroke();
+    }
+
+    function renderStroke(c, s) {
+      c.save();
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      c.strokeStyle = resolveColor(s.color);
+      if (s.tool === "marker") {
+        c.globalAlpha = 0.30;
+        c.lineWidth = 16;
+      } else {
+        c.globalAlpha = 1;
+        c.lineWidth = 2.4;
       }
-
-      ctx.lineWidth = 0.85;
-      for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
-        for (let j = i + 1; j < nodes.length; j++) {
-          const b = nodes[j];
-          const dist = Math.hypot(a.x - b.x, a.y - b.y);
-          if (dist < linkDist) {
-            let alpha = (1 - dist / linkDist) * (isLight ? 0.13 : 0.16);
-            const md = Math.hypot((a.x + b.x) * 0.5 - pointer.x, (a.y + b.y) * 0.5 - pointer.y);
-            if (md < mouseDist) alpha += (1 - md / mouseDist) * 0.22;
-            ctx.strokeStyle = isLight
-              ? `rgba(2, 132, 199, ${alpha.toFixed(3)})`
-              : `rgba(96, 165, 250, ${alpha.toFixed(3)})`;
-            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-          }
+      if (s.tool === "rect") {
+        drawSketchRect(c, s.x1, s.y1, s.x2, s.y2);
+      } else if (s.tool === "arrow") {
+        drawSketchArrow(c, s.x1, s.y1, s.x2, s.y2);
+      } else if (s.pts && s.pts.length) {
+        c.beginPath();
+        c.moveTo(s.pts[0].x, s.pts[0].y);
+        for (let i = 1; i < s.pts.length; i++) {
+          const prev = s.pts[i - 1], cur = s.pts[i];
+          c.quadraticCurveTo(prev.x, prev.y, (prev.x + cur.x) / 2, (prev.y + cur.y) / 2);
         }
+        if (s.pts.length === 1) c.lineTo(s.pts[0].x + 0.5, s.pts[0].y + 0.5);
+        c.stroke();
       }
-
-      for (let i = 0; i < nodes.length; i++) {
-        const n = nodes[i];
-        const md = Math.hypot(n.x - pointer.x, n.y - pointer.y);
-        const boost = md < mouseDist ? (1 - md / mouseDist) * 0.55 : 0;
-        const alpha = (isLight ? 0.28 : 0.36) + boost;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r + boost * 1.4, 0, Math.PI * 2);
-        if (n.hue === "indigo") ctx.fillStyle = `rgba(129, 140, 248, ${alpha.toFixed(3)})`;
-        else if (n.hue === "emerald") ctx.fillStyle = `rgba(52, 211, 153, ${alpha.toFixed(3)})`;
-        else ctx.fillStyle = isLight ? `rgba(2, 132, 199, ${alpha.toFixed(3)})` : `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
-        ctx.fill();
-      }
-      requestAnimationFrame(step);
+      c.restore();
     }
 
-    return {
-      init() {
-        resize();
-        window.addEventListener("resize", resize);
-        window.addEventListener("mousemove", e => { pointer.x = e.clientX; pointer.y = e.clientY; });
-        window.addEventListener("mouseleave", () => { pointer.x = -9999; pointer.y = -9999; });
-        requestAnimationFrame(step);
-      }
-    };
-  })();
-
-  // ==================== REAL-TIME 3D FOUR-LEVELS-OF-HARMONY ORBITAL ====================
-  const harmonyEngine = (() => {
-    let rafId = null;
-    let phase = 0;
-    let targetTiltX = 0, targetTiltY = 0, curTiltX = 0, curTiltY = 0;
-
-    // 4 concentric tilted harmonic orbits (Individual, Family, Society, Nature/Existence)
-    const rings = [
-      { r: 0.72, tiltX: 0.38, tiltZ: 0.25, speed: 0.008, color: [56, 189, 248], dots: 4 },
-      { r: 0.96, tiltX: -0.52, tiltZ: 0.65, speed: -0.006, color: [129, 140, 248], dots: 6 },
-      { r: 1.18, tiltX: 0.72, tiltZ: -0.42, speed: 0.0045, color: [52, 211, 153], dots: 8 },
-      { r: 1.38, tiltX: -0.25, tiltZ: -0.82, speed: -0.0035, color: [251, 191, 36], dots: 9 }
-    ];
-
-    function project(x, y, z, cx, cy, scale) {
-      const fov = 4.6;
-      const p = fov / (fov - z);
-      return { x: cx + x * scale * p, y: cy + y * scale * p, z, s: p };
+    function redraw() {
+      if (!ctx || !canvas) return;
+      ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+      strokes.forEach(s => renderStroke(ctx, s));
+      if (activeStroke) renderStroke(ctx, activeStroke);
     }
 
-    function rotatePt(x, y, z, ax, ay) {
-      const cy = Math.cos(ay), sy = Math.sin(ay);
-      const x1 = x * cy - z * sy;
-      const z1 = x * sy + z * cy;
-      const cx = Math.cos(ax), sx = Math.sin(ax);
-      return [x1, y * cx - z1 * sx, y * sx + z1 * cx];
-    }
-
-    function draw() {
-      const canvas = $("harmony-canvas");
-      if (!canvas || $("view-home").classList.contains("hidden")) { rafId = null; return; }
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width, h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      phase += 1;
-      curTiltX += (targetTiltX - curTiltX) * 0.06;
-      curTiltY += (targetTiltY - curTiltY) * 0.06;
-
-      const cx = w / 2, cy = h / 2, scale = 128;
-      const isLight = store.theme === "light";
-
-      rings.forEach(ring => {
-        const [r, g, b] = ring.color;
-        ctx.beginPath();
-        const segs = 64;
-        for (let i = 0; i <= segs; i++) {
-          const t = (i / segs) * Math.PI * 2;
-          let x = Math.cos(t) * ring.r;
-          let y = Math.sin(t) * ring.r;
-          let z = 0;
-          [x, y, z] = rotatePt(x, y, z, ring.tiltX + curTiltX, ring.tiltZ + curTiltY + phase * ring.speed * 0.35);
-          const pr = project(x, y, z, cx, cy, scale);
-          if (i === 0) ctx.moveTo(pr.x, pr.y); else ctx.lineTo(pr.x, pr.y);
-        }
-        ctx.strokeStyle = `rgba(${r},${g},${b},${isLight ? 0.26 : 0.30})`;
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-
-        for (let d = 0; d < ring.dots; d++) {
-          const t = (d / ring.dots) * Math.PI * 2 + phase * ring.speed;
-          let x = Math.cos(t) * ring.r;
-          let y = Math.sin(t) * ring.r;
-          let z = 0;
-          [x, y, z] = rotatePt(x, y, z, ring.tiltX + curTiltX, ring.tiltZ + curTiltY + phase * ring.speed * 0.35);
-          const pr = project(x, y, z, cx, cy, scale);
-          const alpha = Math.max(0.22, Math.min(0.95, 0.35 + (pr.z + 1.5) * 0.24));
-          ctx.beginPath();
-          ctx.arc(pr.x, pr.y, 3.8 * pr.s, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(2)})`;
-          ctx.fill();
-        }
+    function eraseNear(px, py) {
+      const thresh = 16;
+      const before = strokes.length;
+      strokes = strokes.filter(s => {
+        if (s.pts) return !s.pts.some(p => Math.hypot(p.x - px, p.y - py) < thresh);
+        const minX = Math.min(s.x1, s.x2) - thresh, maxX = Math.max(s.x1, s.x2) + thresh;
+        const minY = Math.min(s.y1, s.y2) - thresh, maxY = Math.max(s.y1, s.y2) + thresh;
+        return !(px >= minX && px <= maxX && py >= minY && py <= maxY);
       });
+      if (strokes.length !== before) redraw();
+    }
 
-      rafId = requestAnimationFrame(draw);
+    function getPt(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    function exportPng() {
+      if (!canvas) return;
+      const w = canvas.width, h = canvas.height;
+      const out = document.createElement("canvas");
+      out.width = w; out.height = h;
+      const octx = out.getContext("2d");
+      octx.fillStyle = store.theme === "dark" ? "#121216" : "#faf9f5";
+      octx.fillRect(0, 0, w, h);
+      octx.drawImage(canvas, 0, 0);
+      const a = document.createElement("a");
+      a.download = "hs401-sketchboard.png";
+      a.href = out.toDataURL("image/png");
+      a.click();
+      showToast("Saved sketch as PNG");
+    }
+
+    function init() {
+      canvas = $("scratch-canvas");
+      if (!canvas) return;
+      canvas.addEventListener("pointerdown", e => {
+        canvas.setPointerCapture(e.pointerId);
+        const pt = getPt(e);
+        drawing = true;
+        if (tool === "eraser") { eraseNear(pt.x, pt.y); return; }
+        if (tool === "rect" || tool === "arrow") {
+          activeStroke = { tool, color, x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y };
+        } else {
+          activeStroke = { tool, color, pts: [pt] };
+        }
+        redraw();
+      });
+      canvas.addEventListener("pointermove", e => {
+        if (!drawing) return;
+        const pt = getPt(e);
+        if (tool === "eraser") { eraseNear(pt.x, pt.y); return; }
+        if (!activeStroke) return;
+        if (tool === "rect" || tool === "arrow") {
+          activeStroke.x2 = pt.x; activeStroke.y2 = pt.y;
+        } else {
+          activeStroke.pts.push(pt);
+        }
+        redraw();
+      });
+      const finish = () => {
+        if (!drawing) return;
+        drawing = false;
+        if (activeStroke) { strokes.push(activeStroke); activeStroke = null; redraw(); }
+      };
+      canvas.addEventListener("pointerup", finish);
+      canvas.addEventListener("pointercancel", finish);
+
+      document.querySelectorAll("#sk-tools [data-sk-tool]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          tool = btn.dataset.skTool;
+          document.querySelectorAll("#sk-tools [data-sk-tool]").forEach(b => b.classList.toggle("active", b === btn));
+        });
+      });
+      document.querySelectorAll("#sk-colors [data-sk-color]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          color = btn.dataset.skColor;
+          document.querySelectorAll("#sk-colors [data-sk-color]").forEach(b => b.classList.toggle("active", b === btn));
+        });
+      });
+      $("sk-undo").addEventListener("click", () => { strokes.pop(); redraw(); });
+      $("sk-clear").addEventListener("click", () => { strokes = []; redraw(); showToast("Scratchpad cleared"); });
+      $("sk-save").addEventListener("click", exportPng);
+      window.addEventListener("resize", () => {
+        if (!$("modal-scratchpad").classList.contains("hidden")) resize();
+      });
     }
 
     return {
-      start() { if (!rafId) rafId = requestAnimationFrame(draw); },
-      stop() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } },
-      setTilt(tx, ty) { targetTiltX = tx; targetTiltY = ty; }
+      init,
+      open() {
+        openModal("modal-scratchpad");
+        requestAnimationFrame(() => resize());
+      },
+      syncTheme() {
+        const inkBtn = document.querySelector('#sk-colors [data-sk-color="ink"]');
+        if (inkBtn) inkBtn.style.background = store.theme === "dark" ? "#f3f3f8" : "#1e1e24";
+        redraw();
+      }
     };
   })();
 
-  // ==================== SLIDING TAB GLIDER ====================
+  // ==================== SLIDING TAB GLIDER & HOME TAB SYNC ====================
   function moveTabGlider(tabsId, gliderId) {
     const container = $(tabsId), glider = $(gliderId);
     if (!container || !glider) return;
@@ -291,23 +345,11 @@
     glider.style.transform = `translateX(${active.offsetLeft - 4}px)`;
   }
 
-  function attachSpotlights() {
-    document.querySelectorAll(".spotlight-card").forEach(card => {
-      card.addEventListener("mousemove", e => {
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-        card.style.setProperty("--my", `${e.clientY - rect.top}px`);
-      });
-    });
-
-    const hero = $("hero-studio");
-    if (hero) {
-      hero.addEventListener("mousemove", e => {
-        const r = hero.getBoundingClientRect();
-        harmonyEngine.setTilt(((e.clientY - r.top) / r.height - 0.5) * 0.55, ((e.clientX - r.left) / r.width - 0.5) * 0.7);
-      });
-      hero.addEventListener("mouseleave", () => harmonyEngine.setTilt(0, 0));
-    }
+  function setHomeTab(target) {
+    document.querySelectorAll("#home-tabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.htab === target));
+    document.querySelectorAll("[data-dock-tab]").forEach(b => b.classList.toggle("active", b.dataset.dockTab === target));
+    ["quick", "chapters", "custom"].forEach(k => $(`htab-${k}`).classList.toggle("hidden", k !== target));
+    moveTabGlider("home-tabs", "home-tab-glider");
   }
 
   // ==================== CONFETTI CELEBRATION ====================
@@ -317,11 +359,11 @@
     canvas.classList.remove("hidden");
     canvas.width = window.innerWidth; canvas.height = window.innerHeight;
     const ctx = canvas.getContext("2d");
-    const colors = ["#38bdf8", "#818cf8", "#34d399", "#fbbf24"];
-    const parts = Array.from({ length: 44 }, () => ({
+    const colors = ["#6965db", "#1971c2", "#1f8a4c", "#f59f00", "#e03131"];
+    const parts = Array.from({ length: 46 }, () => ({
       x: canvas.width * (0.35 + Math.random() * 0.3), y: canvas.height * 0.25,
       vx: (Math.random() - 0.5) * 9, vy: -3 - Math.random() * 6,
-      size: 4 + Math.random() * 4, rot: Math.random() * Math.PI * 2,
+      size: 5 + Math.random() * 4, rot: Math.random() * Math.PI * 2,
       vrot: (Math.random() - 0.5) * 0.25,
       color: colors[Math.floor(Math.random() * colors.length)], life: 1
     }));
@@ -362,12 +404,14 @@
     const icon = store.theme === "dark" ? "☀" : "☾";
     if ($("btn-theme-home")) $("btn-theme-home").textContent = icon;
     if ($("btn-theme-res")) $("btn-theme-res").textContent = icon;
-    if ($("pop-theme-state")) $("pop-theme-state").textContent = store.theme === "dark" ? "Dark" : "Light";
+    if ($("pop-theme-state")) $("pop-theme-state").textContent = store.theme === "dark" ? "Dark" : "Paper Light";
+    scratchpad.syncTheme();
   }
 
   function toggleTheme() {
     store.theme = store.theme === "dark" ? "light" : "dark";
     applyTheme(); saveStore();
+    showToast(store.theme === "dark" ? "Dark Sketchboard" : "Paper Light Canvas");
   }
 
   function applyFontScale() { document.documentElement.style.setProperty("--q-scale", String(store.fontScale)); }
@@ -385,10 +429,7 @@
   function showView(viewId) {
     ["view-home", "view-exam", "view-results"].forEach(id => $(id).classList.toggle("hidden", id !== viewId));
     document.body.classList.toggle("mode-focus", viewId === "view-exam");
-    if (viewId === "view-home") {
-      harmonyEngine.start();
-      requestAnimationFrame(() => moveTabGlider("home-tabs", "home-tab-glider"));
-    } else harmonyEngine.stop();
+    if (viewId === "view-home") requestAnimationFrame(() => moveTabGlider("home-tabs", "home-tab-glider"));
     if (viewId === "view-results") requestAnimationFrame(() => moveTabGlider("res-tabs", "res-tab-glider"));
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -716,10 +757,10 @@
     if (!d) return;
     $("lightbox-title").textContent = d.title;
     $("lightbox-body").innerHTML = `
-      <div style="background:var(--bg-elevated);border:1px solid var(--border-strong);border-radius:12px;padding:18px">
-        ${d.svg.replace('class="cbt-svg"', 'style="width:100%;height:auto;max-height:62vh;display:block"')}
+      <div class="diagram-wrap" style="margin-bottom:0">
+        ${d.svg.replace('class="cbt-svg"', 'class="cbt-svg" style="max-height:62vh"')}
+        <div class="diagram-caption" style="font-size:13px;margin-top:12px">${d.caption}</div>
       </div>
-      <div class="diagram-caption" style="font-size:13px;margin-top:12px">${d.caption}</div>
     `;
     openModal("modal-diagram");
   }
@@ -1192,8 +1233,27 @@
     openModal("modal-confirm");
   }
 
+  function openShortcutsModal() {
+    $("exam-popover").classList.add("hidden");
+    openConfirm(
+      "Keyboard Shortcuts",
+      `<div style="display:grid;grid-template-columns:104px 1fr;gap:9px 14px;font-size:13.5px;align-items:center">
+        <span><span class="kbd">A</span>–<span class="kbd">D</span> / <span class="kbd">1</span>–<span class="kbd">4</span></span><span>Select option in Exam</span>
+        <span><span class="kbd">Right-click</span></span><span>Cross out / eliminate option</span>
+        <span><span class="kbd">→</span> / <span class="kbd">↵</span></span><span>Next question</span>
+        <span><span class="kbd">←</span></span><span>Previous question</span>
+        <span><span class="kbd">M</span></span><span>Mark for review</span>
+        <span><span class="kbd">S</span></span><span>Save / Bookmark</span>
+        <span><span class="kbd">X</span></span><span>Clear response</span>
+        <span><span class="kbd">F</span></span><span>Cheat-Sheet &amp; 10 Sketches</span>
+        <span><span class="kbd">D</span> / <span class="kbd">Shift+D</span></span><span>Open Excalidraw Scratchpad</span>
+        <span><span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span></span><span>Switch Home Tool Dock tabs</span>
+      </div>`,
+      () => closeModal("modal-confirm"), "Got it"
+    );
+  }
+
   function initEvents() {
-    attachSpotlights();
     window.addEventListener("resize", () => {
       if (!$("view-home").classList.contains("hidden")) moveTabGlider("home-tabs", "home-tab-glider");
       if (!$("view-results").classList.contains("hidden")) moveTabGlider("res-tabs", "res-tab-glider");
@@ -1202,11 +1262,24 @@
     [$("btn-theme-home"), $("btn-theme-exam"), $("btn-theme-res")].forEach(b => b.addEventListener("click", toggleTheme));
 
     document.querySelectorAll("#home-tabs .tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => setHomeTab(btn.dataset.htab));
+    });
+    document.querySelectorAll("[data-dock-tab]").forEach(btn => {
+      btn.addEventListener("click", () => setHomeTab(btn.dataset.dockTab));
+    });
+
+    // Interactive Hero Mind-Map Sticky Nodes
+    document.querySelectorAll("[data-quick-mod]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const target = btn.dataset.htab;
-        document.querySelectorAll("#home-tabs .tab-btn").forEach(b => b.classList.toggle("active", b === btn));
-        ["quick", "chapters", "custom"].forEach(k => $(`htab-${k}`).classList.toggle("hidden", k !== target));
-        moveTabGlider("home-tabs", "home-tab-glider");
+        const key = btn.dataset.quickMod;
+        if (key === "part1") { launchPreset("part1"); return; }
+        const ch = CHAPTERS.find(c => c.id === key);
+        if (!ch) return;
+        const pool = ALL_QUESTIONS.filter(q => q.moduleId === ch.id);
+        startSession({
+          title: `${ch.code}: ${ch.title}`, mode: "practice", pool,
+          count: "all", secsPerQ: 0, negMark: 0, shuffleQ: true, shuffleOpt: true
+        });
       });
     });
 
@@ -1312,7 +1385,15 @@
     });
     $("rev-search").addEventListener("input", () => { reviewLimit = 25; renderReviewList(); });
 
-    [$("btn-open-formulas-home"), $("btn-open-formulas-exam"), $("btn-open-formulas-res")].forEach(b => b.addEventListener("click", () => openModal("modal-formulas")));
+    [$("btn-open-formulas-home"), $("btn-open-formulas-exam"), $("btn-open-formulas-res"), $("btn-float-vault")].forEach(b => {
+      if (b) b.addEventListener("click", () => openModal("modal-formulas"));
+    });
+    [$("btn-open-sketch-home"), $("btn-open-sketch-exam"), $("btn-open-sketch-res"), $("btn-float-sketch")].forEach(b => {
+      if (b) b.addEventListener("click", () => scratchpad.open());
+    });
+    $("btn-float-help").addEventListener("click", openShortcutsModal);
+    $("btn-shortcuts").addEventListener("click", openShortcutsModal);
+
     $("formula-search").addEventListener("input", e => renderFormulaList(e.target.value));
     $("btn-tab-formulas").addEventListener("click", () => {
       $("formula-content").classList.remove("hidden"); $("formula-chips").classList.remove("hidden");
@@ -1325,37 +1406,35 @@
       $("btn-tab-diagrams").classList.add("btn-primary"); $("btn-tab-formulas").classList.remove("btn-primary");
     });
 
-    $("btn-shortcuts").addEventListener("click", () => {
-      $("exam-popover").classList.add("hidden");
-      openConfirm(
-        "Keyboard Shortcuts",
-        `<div style="display:grid;grid-template-columns:92px 1fr;gap:9px 14px;font-size:13.5px;align-items:center">
-          <span><span class="kbd">A</span>–<span class="kbd">D</span> / <span class="kbd">1</span>–<span class="kbd">4</span></span><span>Select option</span>
-          <span><span class="kbd">Right-click</span></span><span>Strike out an option</span>
-          <span><span class="kbd">→</span> / <span class="kbd">↵</span></span><span>Next question</span>
-          <span><span class="kbd">←</span></span><span>Previous question</span>
-          <span><span class="kbd">M</span></span><span>Mark for review</span>
-          <span><span class="kbd">S</span></span><span>Save / Bookmark</span>
-          <span><span class="kbd">X</span></span><span>Clear response</span>
-          <span><span class="kbd">F</span></span><span>Cheat-Sheet &amp; 10 Diagrams</span>
-        </div>`,
-        () => closeModal("modal-confirm"), "Close"
-      );
-    });
-
     $("confirm-ok").addEventListener("click", () => { if (confirmCallback) confirmCallback(); });
     document.querySelectorAll("[data-close-modal]").forEach(b => b.addEventListener("click", () => closeModal(b.dataset.closeModal)));
     document.querySelectorAll(".modal-backdrop").forEach(bd => bd.addEventListener("click", e => { if (e.target === bd) bd.classList.add("hidden"); }));
 
     document.addEventListener("keydown", e => {
       const tag = (e.target.tagName || "").toLowerCase();
-      if (e.key === "Escape") { ["modal-formulas", "modal-confirm", "modal-diagram"].forEach(closeModal); return; }
+      if (e.key === "Escape") { ["modal-formulas", "modal-confirm", "modal-diagram", "modal-scratchpad"].forEach(closeModal); return; }
       if (tag === "input" || tag === "textarea" || tag === "select") return;
       const key = e.key.toLowerCase();
-      if (key === "f") { e.preventDefault(); $("modal-formulas").classList.contains("hidden") ? openModal("modal-formulas") : closeModal("modal-formulas"); return; }
 
-      if (!session || $("view-exam").classList.contains("hidden")) return;
-      if (!$("modal-formulas").classList.contains("hidden") || !$("modal-confirm").classList.contains("hidden") || !$("modal-diagram").classList.contains("hidden")) return;
+      const anyModalOpen = !["modal-formulas", "modal-confirm", "modal-diagram", "modal-scratchpad"].every(id => $(id).classList.contains("hidden"));
+
+      if (key === "f") { e.preventDefault(); $("modal-formulas").classList.contains("hidden") ? openModal("modal-formulas") : closeModal("modal-formulas"); return; }
+      if (key === "d" && (e.shiftKey || !session || $("view-exam").classList.contains("hidden"))) {
+        e.preventDefault();
+        $("modal-scratchpad").classList.contains("hidden") ? scratchpad.open() : closeModal("modal-scratchpad");
+        return;
+      }
+      if (key === "?" && !anyModalOpen) { openShortcutsModal(); return; }
+
+      // Home screen Excalidraw numbered dock shortcuts (1/2/3)
+      if (!$("view-home").classList.contains("hidden") && !anyModalOpen) {
+        if (key === "1") { setHomeTab("quick"); return; }
+        if (key === "2") { setHomeTab("chapters"); return; }
+        if (key === "3") { setHomeTab("custom"); return; }
+        return;
+      }
+
+      if (!session || $("view-exam").classList.contains("hidden") || anyModalOpen) return;
 
       const optMap = { a: 0, "1": 0, b: 1, "2": 1, c: 2, "3": 2, d: 3, "4": 3 };
       if (key in optMap) selectOption(optMap[key]);
@@ -1368,13 +1447,12 @@
       else if (key === "m") toggleMark(false);
       else if (key === "s") toggleBookmark();
       else if (key === "x") clearResponse();
-      else if (key === "?") $("btn-shortcuts").click();
     });
   }
 
+  scratchpad.init();
   applyTheme();
   applyFontScale();
-  bgField.init();
   renderFormulaChips();
   renderFormulaList("");
   renderDiagramVault();

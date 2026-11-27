@@ -1,52 +1,91 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HS 401 Studio — Professional Ethics &amp; UHV CBT</title>
+  <title>HS 401 Sketchboard — Professional Ethics &amp; UHV CBT</title>
   <link rel="stylesheet" href="styles.css" />
-  <style>
-    .pdf-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-    .pdf-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
-      border-radius: 999px; font-size: 12.5px; font-weight: 600; text-decoration: none;
-      border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text);
-      transition: transform .15s ease, border-color .15s ease, background .15s ease;
-    }
-    .pdf-pill:hover { transform: translateY(-1px); border-color: var(--accent); color: var(--accent); }
-    .pdf-pill.is-print { border-color: rgba(52, 211, 153, 0.35); }
-    .pdf-pill.is-print:hover { border-color: var(--emerald); color: var(--emerald); }
-  </style>
 </head>
 <body>
-  <!-- ==================== 4-LAYER ARCHITECTURAL STUDIO BACKGROUND ==================== -->
-  <div class="ambient-bg" aria-hidden="true">
-    <div class="bg-aurora"></div>
-    <div class="bg-grid"></div>
-    <div class="bg-rings"></div>
-    <canvas id="bg-field-canvas"></canvas>
-    <div class="bg-vignette"></div>
-    <div class="bg-grain"></div>
+  <!-- ==================== EXCALIDRAW INFINITE DOT-GRID CANVAS ==================== -->
+  <div class="canvas-bg" aria-hidden="true"></div>
+  <div class="canvas-doodles" aria-hidden="true">
+    <!-- Subtle hand-drawn margin doodles -->
+    <svg class="doodle-svg doodle-tl" viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+      <path d="M12,26 C26,10 68,12 88,28 C98,36 92,64 62,68 C30,72 8,54 14,32" stroke-dasharray="5 4"/>
+      <path d="M84,22 L92,30 L81,34"/>
+      <circle cx="48" cy="40" r="3"/>
+    </svg>
+    <svg class="doodle-svg doodle-tr" viewBox="0 0 130 95" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <path d="M22,18 L32,38 L12,38 Z"/>
+      <path d="M52,24 Q82,10 108,34"/>
+      <path d="M100,34 L109,35 L106,25"/>
+      <rect x="64" y="48" width="44" height="28" rx="6" stroke-dasharray="4 4"/>
+    </svg>
+    <svg class="doodle-svg doodle-bl" viewBox="0 0 140 80" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <path d="M14,56 Q44,18 76,46 T128,28"/>
+      <circle cx="14" cy="56" r="3.5"/>
+      <circle cx="76" cy="46" r="3.5"/>
+      <circle cx="128" cy="28" r="3.5"/>
+    </svg>
+    <svg class="doodle-svg doodle-br" viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <path d="M60,12 L65,28 L82,28 L68,38 L73,54 L60,44 L47,54 L52,38 L38,28 L55,28 Z"/>
+      <path d="M20,72 Q58,64 102,74" stroke-dasharray="6 4"/>
+    </svg>
   </div>
 
   <!-- ==================== VIEW 1: LAUNCHPAD ==================== -->
   <div id="view-home">
     <header class="topbar">
+      <!-- Left Floating Brand Pill -->
       <div class="brand" id="brand-home">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9"/>
-            <circle cx="12" cy="12" r="5"/>
-            <circle cx="12" cy="12" r="1.6"/>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+            <path d="M2 2l7.586 7.586"/>
+            <circle cx="11" cy="11" r="2"/>
           </svg>
         </span>
-        <span class="brand-name">HS 401 Studio</span>
+        <span class="brand-name">HS 401</span>
+        <span class="brand-badge">UHV</span>
       </div>
-      <div class="nav-group">
-        <a class="btn btn-ghost btn-sm" href="assets/hs401_ethics_uhv_notes.pdf" download title="Download Modern Dark Edition PDF">Dark PDF ↓</a>
-        <a class="btn btn-ghost btn-sm" href="assets/hs401_ethics_uhv_notes_printable.pdf" download title="Download Printable White Edition PDF">Print PDF ↓</a>
-        <button class="btn btn-ghost btn-sm" id="btn-open-formulas-home" title="Cheat-Sheet &amp; 10 Diagrams (F)">Cheat-Sheet <span class="kbd">F</span></button>
-        <button class="btn btn-ghost btn-icon" id="btn-theme-home" title="Toggle Dark / Light Theme">☀</button>
+
+      <!-- Center Floating Excalidraw Numbered Tool Dock -->
+      <nav class="excali-dock" aria-label="Workspace Tools">
+        <button class="dock-tool active" data-dock-tab="quick" title="Quick Start Decks (1)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Quick</span>
+          <span class="dock-num">1</span>
+        </button>
+        <button class="dock-tool" data-dock-tab="chapters" title="5 Syllabus Modules (2)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Modules</span>
+          <span class="dock-num">2</span>
+        </button>
+        <button class="dock-tool" data-dock-tab="custom" title="Custom Exam Rules (3)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span>Custom</span>
+          <span class="dock-num">3</span>
+        </button>
+        <span class="dock-sep"></span>
+        <button class="dock-tool" id="btn-open-formulas-home" title="Cheat-Sheet &amp; 10 Diagrams (F)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Vault</span>
+          <span class="dock-num">F</span>
+        </button>
+        <button class="dock-tool" id="btn-open-sketch-home" title="Open Freehand Scratchpad (D)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+          <span>Sketch</span>
+          <span class="dock-num">D</span>
+        </button>
+      </nav>
+
+      <!-- Right Floating Utility Island -->
+      <div class="dock-island">
+        <a class="btn btn-sm btn-pastel-amber" href="assets/hs401_ethics_uhv_notes.pdf" download title="Download Modern Dark Edition PDF">Dark PDF ↓</a>
+        <a class="btn btn-sm btn-pastel-mint" href="assets/hs401_ethics_uhv_notes_printable.pdf" download title="Download Printable White Edition PDF">Print PDF ↓</a>
+        <button class="btn btn-icon" id="btn-theme-home" title="Switch Paper Light / Dark Sketchboard">☾</button>
       </div>
     </header>
 
@@ -56,20 +95,22 @@
         <span id="resume-meta">Unfinished session saved</span>
         <div class="nav-group">
           <button class="btn btn-primary btn-sm" id="btn-resume-session">Resume</button>
-          <button class="btn btn-ghost btn-sm" id="btn-discard-session">Discard</button>
+          <button class="btn btn-sm" id="btn-discard-session">Discard</button>
         </div>
       </div>
 
-      <!-- Precision Studio Hero -->
-      <section class="hero-studio spotlight-card" id="hero-studio">
+      <!-- Excalidraw Hero Artboard -->
+      <section class="hero-studio" id="hero-studio">
+        <span class="frame-label-tag">Artboard 01 · HS 401 Ethics &amp; UHV</span>
+
         <div>
           <div class="hero-eyebrow">
             <span class="pulse-dot"></span>
-            <span>HS 401 · IIIT Bhagalpur · All 5 Modules Verified</span>
+            <span>IIIT Bhagalpur · 5 Modules · 10 Diagrams</span>
           </div>
-          <h1>Master <span class="text-grad">Professional Ethics &amp; UHV</span></h1>
+          <h1>Sketch &amp; Master <span class="sketch-highlight">Ethics &amp; UHV</span></h1>
           <p class="hero-sub">
-            <strong style="color:var(--text)" id="kpi-total">150</strong> syllabus-verified MCQs across Washington Accord, Value Education, Family (9 Feelings), Four Orders of Nature, Existence as Co-existence &amp; Universal Human Order.
+            <strong style="color:var(--text)" id="kpi-total">150</strong> syllabus-verified MCQs across Washington Accord, Value Education, 9 Definite Feelings, Four Orders of Nature, Co-existence (B1/B2) &amp; Universal Human Order.
           </p>
           <div class="hero-cta">
             <button class="btn btn-primary btn-lg" data-preset="sprint30">
@@ -77,47 +118,80 @@
               <span class="btn-cta-arrow">→</span>
             </button>
             <button class="btn btn-lg" data-preset="mock60">Timed Mock (60 Qs · 45m)</button>
-            <button class="text-link hidden" id="btn-reset-stats" style="margin-left:4px">Reset</button>
+            <button class="text-link hidden" id="btn-reset-stats">Reset</button>
           </div>
           <div class="pdf-bar">
             <a class="pdf-pill" href="assets/hs401_ethics_uhv_notes.pdf" target="_blank" rel="noopener">
-              <span>Study Notes + Q&amp;A + Cheat-Sheet (Dark PDF)</span>
+              <span>📄 Notes + Q&amp;A + Cheat-Sheet (Dark)</span>
             </a>
             <a class="pdf-pill is-print" href="assets/hs401_ethics_uhv_notes_printable.pdf" target="_blank" rel="noopener">
-              <span>Printable White Edition PDF</span>
+              <span>🖨 Printable White Edition</span>
             </a>
           </div>
         </div>
 
-        <!-- Real-Time Interactive 3D Four-Levels-of-Harmony Orbital + Readiness Gauge -->
-        <div class="hero-visual">
-          <canvas id="harmony-canvas" width="496" height="496" aria-hidden="true"></canvas>
-          <div class="readiness-ring-wrap">
-            <svg class="readiness-svg" viewBox="0 0 120 120" aria-hidden="true">
-              <defs>
-                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#38bdf8"/>
-                  <stop offset="55%" stop-color="#818cf8"/>
-                  <stop offset="100%" stop-color="#34d399"/>
-                </linearGradient>
-              </defs>
-              <circle class="ring-track" cx="60" cy="60" r="50"/>
-              <circle class="ring-arc" id="hero-ring-arc" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+        <!-- Right Centerpiece: Interactive Excalidraw 4-Levels-of-Harmony Mind-Map -->
+        <div class="hero-board">
+          <div class="board-note-hint">
+            <span>✎ Click any sticky node to quick-drill!</span>
+          </div>
+
+          <div class="mindmap-stage">
+            <!-- Hand-drawn dashed connector arrows -->
+            <svg class="mindmap-wires" viewBox="0 0 360 224" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M105,54 Q138,76 152,92" fill="none" stroke="var(--ink-muted)" stroke-width="1.8" stroke-dasharray="5 4" stroke-linecap="round"/>
+              <path d="M255,54 Q222,76 208,92" fill="none" stroke="var(--ink-muted)" stroke-width="1.8" stroke-dasharray="5 4" stroke-linecap="round"/>
+              <path d="M105,172 Q138,148 152,134" fill="none" stroke="var(--ink-muted)" stroke-width="1.8" stroke-dasharray="5 4" stroke-linecap="round"/>
+              <path d="M255,172 Q222,148 208,134" fill="none" stroke="var(--ink-muted)" stroke-width="1.8" stroke-dasharray="5 4" stroke-linecap="round"/>
             </svg>
-            <div class="ring-center">
-              <div class="ring-pct" id="kpi-accuracy">—</div>
-              <div class="ring-lbl" id="hero-ring-lbl">Accuracy</div>
+
+            <!-- 4 Clickable Sticky Nodes -->
+            <button class="mm-node mm-tl" type="button" data-quick-mod="part1" title="Practice Modules 1–2">
+              <span class="sel-handles"><i></i><i></i><i></i><i></i></span>
+              <span class="mm-node-tag">Level 1–2</span>
+              <span class="mm-node-title">Self &amp; Family</span>
+            </button>
+
+            <button class="mm-node mm-tr" type="button" data-quick-mod="mod03" title="Practice Module 3: 4 Orders of Nature">
+              <span class="sel-handles"><i></i><i></i><i></i><i></i></span>
+              <span class="mm-node-tag">Level 3</span>
+              <span class="mm-node-title">4 Orders Nature</span>
+            </button>
+
+            <button class="mm-node mm-bl" type="button" data-quick-mod="mod04" title="Practice Module 4: Existence & B1/B2">
+              <span class="sel-handles"><i></i><i></i><i></i><i></i></span>
+              <span class="mm-node-tag">Level 4</span>
+              <span class="mm-node-title">Co-existence B1/B2</span>
+            </button>
+
+            <button class="mm-node mm-br" type="button" data-quick-mod="mod05" title="Practice Module 5: Universal Human Order">
+              <span class="sel-handles"><i></i><i></i><i></i><i></i></span>
+              <span class="mm-node-tag">Society</span>
+              <span class="mm-node-title">5 Dimensions</span>
+            </button>
+
+            <!-- Central Sketched Readiness Gauge -->
+            <div class="readiness-ring-wrap">
+              <svg class="readiness-svg" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="ring-track" cx="60" cy="60" r="50"/>
+                <circle class="ring-arc" id="hero-ring-arc" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+              </svg>
+              <div class="ring-center">
+                <div class="ring-pct" id="kpi-accuracy">—</div>
+                <div class="ring-lbl" id="hero-ring-lbl">Ready MCQs</div>
+              </div>
             </div>
           </div>
+
           <div class="hero-micro-stats">
             <span><strong id="kpi-attempted">0/150</strong> practiced</span>
-            <span style="opacity:0.35">·</span>
+            <span style="opacity:0.4">·</span>
             <span><strong id="kpi-wrong-mini">0</strong> to review</span>
           </div>
         </div>
       </section>
 
-      <!-- Animated Sliding 3-Tab Switcher -->
+      <!-- Tab Switcher Row -->
       <div class="tabs-row">
         <div class="tabs" id="home-tabs">
           <div class="tab-glider" id="home-tab-glider"></div>
@@ -125,16 +199,17 @@
           <button class="tab-btn" data-htab="chapters">Modules (5)</button>
           <button class="tab-btn" data-htab="custom">Custom Rules</button>
         </div>
-        <span class="brand-tag" style="font-size:12px">Click ▶ on any module to quick-drill · Right-click options to eliminate</span>
+        <span class="brand-tag hand" style="font-size:13px">Right-click options to cross out · Press <span class="kbd">D</span> anytime to doodle</span>
       </div>
 
       <!-- TAB 1: QUICK START -->
       <section id="htab-quick">
         <div class="quick-grid" id="preset-grid">
-          <button class="quick-row spotlight-card" data-preset="part1">
+          <button class="quick-row" data-preset="part1">
+            <span class="sel-handles"><i></i><i></i><i></i><i></i></span>
             <div class="quick-left">
               <span class="icon-tile">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
               </span>
               <div class="quick-text">
                 <div class="quick-row-title">Ethics, Value Ed &amp; Family</div>
@@ -145,10 +220,11 @@
             <span class="card-hairline-progress"><i id="bar-part1"></i></span>
           </button>
 
-          <button class="quick-row spotlight-card" data-preset="part2">
+          <button class="quick-row" data-preset="part2">
+            <span class="sel-handles"><i></i><i></i><i></i><i></i></span>
             <div class="quick-left">
               <span class="icon-tile t-violet">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-35 12 12)"/></svg>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-35 12 12)"/></svg>
               </span>
               <div class="quick-text">
                 <div class="quick-row-title">Nature, Existence &amp; Society</div>
@@ -159,10 +235,11 @@
             <span class="card-hairline-progress"><i id="bar-part2"></i></span>
           </button>
 
-          <button class="quick-row spotlight-card" data-preset="diff">
+          <button class="quick-row" data-preset="diff">
+            <span class="sel-handles"><i></i><i></i><i></i><i></i></span>
             <div class="quick-left">
               <span class="icon-tile t-amber">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
               </span>
               <div class="quick-text">
                 <div class="quick-row-title">Differentiation &amp; Contrasts</div>
@@ -172,10 +249,11 @@
             <span class="quick-row-right mono" id="preset-diff-cnt">0 Qs ›</span>
           </button>
 
-          <button class="quick-row spotlight-card" data-preset="traps">
+          <button class="quick-row" data-preset="traps">
+            <span class="sel-handles"><i></i><i></i><i></i><i></i></span>
             <div class="quick-left">
               <span class="icon-tile t-rose">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
               </span>
               <div class="quick-text">
                 <div class="quick-row-title">Exam Traps &amp; Diagrams</div>
@@ -185,10 +263,11 @@
             <span class="quick-row-right mono" id="preset-trap-cnt">0 Qs ›</span>
           </button>
 
-          <button class="quick-row spotlight-card" data-preset="mistakes">
+          <button class="quick-row" data-preset="mistakes">
+            <span class="sel-handles"><i></i><i></i><i></i><i></i></span>
             <div class="quick-left">
               <span class="icon-tile t-rose">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
               </span>
               <div class="quick-text">
                 <div class="quick-row-title">Wrong Answers Queue</div>
@@ -198,10 +277,11 @@
             <span class="quick-row-right mono" id="preset-wrong-cnt">0 Qs ›</span>
           </button>
 
-          <button class="quick-row spotlight-card" data-preset="bookmarks">
+          <button class="quick-row" data-preset="bookmarks">
+            <span class="sel-handles"><i></i><i></i><i></i><i></i></span>
             <div class="quick-left">
               <span class="icon-tile t-emerald">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg>
               </span>
               <div class="quick-text">
                 <div class="quick-row-title">Bookmarked Questions</div>
@@ -319,7 +399,7 @@
     <div class="exam-header-wrap">
       <header class="exam-bar">
         <div class="exam-bar-left">
-          <button class="btn btn-ghost btn-sm" id="btn-exit-exam">← Exit</button>
+          <button class="btn btn-sm" id="btn-exit-exam">← Board</button>
           <span class="mono" style="font-size:13.5px;font-weight:700" id="hud-progress">1 / 60</span>
           <span class="brand-tag" id="hud-mode-label">Practice</span>
         </div>
@@ -330,9 +410,10 @@
         </div>
 
         <div class="exam-bar-right">
-          <button class="btn btn-ghost btn-sm" id="btn-open-formulas-exam" title="Cheat-Sheet &amp; Diagrams (F)">Cheat-Sheet</button>
+          <button class="btn btn-sm btn-pastel-amber" id="btn-open-sketch-exam" title="Scratchpad (D)">✎ Sketch</button>
+          <button class="btn btn-sm" id="btn-open-formulas-exam" title="Cheat-Sheet &amp; Diagrams (F)">Vault</button>
           <div class="pop-wrap">
-            <button class="btn btn-ghost btn-icon" id="btn-exam-menu" title="Display &amp; Settings">⚙</button>
+            <button class="btn btn-icon" id="btn-exam-menu" title="Display &amp; Settings">⚙</button>
             <div class="popover hidden" id="exam-popover">
               <div class="pop-row">
                 <span>Text size</span>
@@ -350,8 +431,8 @@
                 <strong id="pop-sound-state">Off</strong>
               </div>
               <div class="pop-row" style="cursor:pointer" id="btn-theme-exam">
-                <span>Theme</span>
-                <strong id="pop-theme-state">Dark</strong>
+                <span>Canvas Theme</span>
+                <strong id="pop-theme-state">Light</strong>
               </div>
               <div class="pop-row" style="cursor:pointer" id="btn-shortcuts">
                 <span>Shortcuts</span>
@@ -396,7 +477,7 @@
 
       <aside class="palette-aside">
         <div class="pal-summary">
-          <span>Questions · <strong class="mono" style="color:var(--text)" id="pal-answered-ratio">0/0</strong></span>
+          <span class="hand" style="font-size:14px;color:var(--text)">Palette · <strong class="mono" style="font-size:12px" id="pal-answered-ratio">0/0</strong></span>
           <input type="number" min="1" class="pal-jump-input" id="pal-jump" placeholder="Go #" title="Type question number and press Enter" />
         </div>
         <div class="pal-mini-bar"><div id="pal-mini-fill" style="width:0%"></div></div>
@@ -411,9 +492,9 @@
         <div class="pal-grid" id="palette-grid"></div>
 
         <div class="pal-key">
-          <span><i class="sw" style="background:var(--emerald)"></i> <span id="cnt-ans">0</span> Ans</span>
-          <span><i class="sw" style="background:var(--rose)"></i> <span id="cnt-skip">0</span> Skip</span>
-          <span><i class="sw" style="background:var(--violet)"></i> <span id="cnt-mark">0</span> Mark</span>
+          <span><i class="sw" style="background:var(--emerald-bg)"></i> <span id="cnt-ans">0</span> Ans</span>
+          <span><i class="sw" style="background:var(--rose-bg)"></i> <span id="cnt-skip">0</span> Skip</span>
+          <span><i class="sw" style="background:var(--violet-bg)"></i> <span id="cnt-mark">0</span> Mark</span>
         </div>
       </aside>
     </div>
@@ -424,14 +505,15 @@
     <header class="topbar">
       <div class="brand" id="brand-results">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
         </span>
         <span class="brand-name">Session Report</span>
         <span class="brand-tag" id="res-session-meta"></span>
       </div>
-      <div class="nav-group">
-        <button class="btn btn-ghost btn-sm" id="btn-open-formulas-res">Cheat-Sheet</button>
-        <button class="btn btn-ghost btn-icon" id="btn-theme-res" title="Toggle Theme">☀</button>
+      <div class="dock-island">
+        <button class="btn btn-sm btn-pastel-amber" id="btn-open-sketch-res">✎ Sketch</button>
+        <button class="btn btn-sm" id="btn-open-formulas-res">Vault</button>
+        <button class="btn btn-icon" id="btn-theme-res" title="Toggle Theme">☾</button>
         <button class="btn btn-sm" id="btn-back-home">← Home</button>
       </div>
     </header>
@@ -440,15 +522,8 @@
       <section class="score-hero">
         <div class="res-ring-box">
           <svg class="res-ring-svg" viewBox="0 0 120 120">
-            <defs>
-              <linearGradient id="resRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38bdf8"/>
-                <stop offset="55%" stop-color="#818cf8"/>
-                <stop offset="100%" stop-color="#34d399"/>
-              </linearGradient>
-            </defs>
             <circle class="ring-track" cx="60" cy="60" r="50"/>
-            <circle class="ring-arc" id="res-ring-arc" style="stroke:url(#resRingGrad)" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+            <circle class="ring-arc" id="res-ring-arc" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
           </svg>
           <div class="ring-center">
             <div class="res-ring-pct" id="res-pct">0%</div>
@@ -457,8 +532,8 @@
         </div>
 
         <div>
-          <div class="brand-tag" id="res-grade-label" style="margin-bottom:3px">Completed</div>
-          <div class="display-font" style="font-size:28px;font-weight:700;letter-spacing:-0.025em" id="res-headline">0 / 0</div>
+          <div class="brand-badge" id="res-grade-label" style="display:inline-block;margin-bottom:6px">Completed</div>
+          <div class="display-font" style="font-size:30px;font-weight:700" id="res-headline">0 / 0</div>
           <div class="stacked-bar" aria-label="Outcome distribution">
             <div class="sb-correct" id="sb-correct" style="width:0%"></div>
             <div class="sb-wrong" id="sb-wrong" style="width:0%"></div>
@@ -486,7 +561,7 @@
           <button class="tab-btn active" data-rtab="overview">Analytics Overview</button>
           <button class="tab-btn" data-rtab="solutions">Solution Review</button>
         </div>
-        <span class="brand-tag">Click any module bar to practice that module</span>
+        <span class="brand-tag hand">Click any module bar to drill immediately</span>
       </div>
 
       <section id="rtab-overview" class="overview-grid">
@@ -517,22 +592,74 @@
     </main>
   </div>
 
+  <!-- ==================== EXCALIDRAW BOTTOM FLOATING CHROME ==================== -->
+  <div class="canvas-chrome-bl">
+    <button class="chrome-pill is-accent" id="btn-float-sketch" title="Open Freehand Excalidraw Scratchpad (D)">
+      <span>✎</span>
+      <span>Scratchpad</span>
+      <span class="kbd hide-sm">D</span>
+    </button>
+    <button class="chrome-pill" id="btn-float-vault" title="Cheat-Sheet &amp; 10 Diagrams (F)">
+      <span>📖</span>
+      <span class="hide-sm">Cheat-Sheet</span>
+      <span class="kbd hide-sm">F</span>
+    </button>
+  </div>
+  <div class="canvas-chrome-br">
+    <button class="chrome-pill" id="btn-float-help" title="Keyboard Shortcuts (?)">?</button>
+  </div>
+
   <!-- ==================== MODAL: CHEAT-SHEET & 10 DIAGRAMS ==================== -->
   <div id="modal-formulas" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="modal-head">
-        <span>HS 401 Rapid Cheat-Sheet &amp; 10 Reference Diagrams</span>
-        <button class="btn btn-ghost btn-sm" data-close-modal="modal-formulas">✕</button>
+        <span>HS 401 Rapid Cheat-Sheet &amp; 10 Reference Sketches</span>
+        <button class="btn btn-sm" data-close-modal="modal-formulas">✕</button>
       </div>
       <div class="modal-body">
         <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
           <input type="text" id="formula-search" class="input-clean" placeholder="Search (Washington Accord, 9 Feelings, Sanyam, B1/B2, Shasan)..." style="flex:1;min-width:200px;height:36px" />
           <button class="btn btn-primary btn-sm" id="btn-tab-formulas">Cheat-Sheet</button>
-          <button class="btn btn-sm" id="btn-tab-diagrams">10 Diagrams</button>
+          <button class="btn btn-sm" id="btn-tab-diagrams">10 Sketches</button>
         </div>
         <div class="chip-strip" id="formula-chips"></div>
         <div id="formula-content"></div>
         <div id="diagram-vault-content" class="hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BUILT-IN EXCALIDRAW SCRATCHPAD ==================== -->
+  <div id="modal-scratchpad" class="modal-backdrop hidden">
+    <div class="modal-box modal-sketch">
+      <div class="modal-head">
+        <span>✎ Quick Excalidraw Scratchpad (Rough Work &amp; Mind-Maps)</span>
+        <button class="btn btn-sm" data-close-modal="modal-scratchpad">✕</button>
+      </div>
+      <div class="sketch-toolbar">
+        <div class="sketch-group" id="sk-tools">
+          <button class="sk-btn active" data-sk-tool="pen" title="Freehand Pen">✎ Pen</button>
+          <button class="sk-btn" data-sk-tool="marker" title="Pastel Highlighter">🖍 Marker</button>
+          <button class="sk-btn" data-sk-tool="rect" title="Sketch Box">▢ Box</button>
+          <button class="sk-btn" data-sk-tool="arrow" title="Arrow">↗ Arrow</button>
+          <button class="sk-btn" data-sk-tool="eraser" title="Eraser">⌫ Erase</button>
+        </div>
+        <div class="sketch-group" id="sk-colors">
+          <button class="sk-swatch active" data-sk-color="ink" style="background:#1e1e24" title="Ink"></button>
+          <button class="sk-swatch" data-sk-color="#6965db" style="background:#6965db" title="Excalidraw Violet"></button>
+          <button class="sk-swatch" data-sk-color="#1971c2" style="background:#1971c2" title="Sky Blue"></button>
+          <button class="sk-swatch" data-sk-color="#1f8a4c" style="background:#1f8a4c" title="Emerald"></button>
+          <button class="sk-swatch" data-sk-color="#f59f00" style="background:#f59f00" title="Amber"></button>
+          <button class="sk-swatch" data-sk-color="#e03131" style="background:#e03131" title="Coral"></button>
+        </div>
+        <div class="sketch-group">
+          <button class="sk-btn" id="sk-undo" title="Undo stroke">↶ Undo</button>
+          <button class="sk-btn" id="sk-clear" title="Clear canvas">🗑 Clear</button>
+          <button class="sk-btn" id="sk-save" title="Save sketch as PNG">↓ PNG</button>
+        </div>
+      </div>
+      <div class="sketch-canvas-wrap" id="sketch-wrap">
+        <canvas id="scratch-canvas"></canvas>
       </div>
     </div>
   </div>
@@ -542,7 +669,7 @@
     <div class="modal-box" style="max-width:940px">
       <div class="modal-head">
         <span id="lightbox-title">Diagram</span>
-        <button class="btn btn-ghost btn-sm" data-close-modal="modal-diagram">✕</button>
+        <button class="btn btn-sm" data-close-modal="modal-diagram">✕</button>
       </div>
       <div class="modal-body" id="lightbox-body"></div>
     </div>
@@ -553,7 +680,7 @@
     <div class="modal-box modal-sm">
       <div class="modal-head">
         <span id="confirm-title">Confirm</span>
-        <button class="btn btn-ghost btn-sm" data-close-modal="modal-confirm">✕</button>
+        <button class="btn btn-sm" data-close-modal="modal-confirm">✕</button>
       </div>
       <div class="modal-body" id="confirm-body"></div>
       <div class="modal-foot">

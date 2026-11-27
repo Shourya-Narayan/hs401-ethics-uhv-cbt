@@ -1,8 +1,9 @@
-# HS 401 Studio — Professional Ethics & UHV CBT
+# HS 401 Sketchboard — Professional Ethics & UHV CBT
 
-Interactive Computer-Based Test (CBT) portal and downloadable **Modern Dark & Printable White Edition** study notes covering all 5 modules of **HS 401: Professional Ethics in Engineering & Universal Human Values** (IIIT Bhagalpur).
+Interactive **Excalidraw-inspired Whiteboard CBT** portal and downloadable **Modern Dark & Printable White Edition** study notes covering all 5 modules of **HS 401: Professional Ethics in Engineering & Universal Human Values** (IIIT Bhagalpur).
 
 ## Features
+- **Modern Excalidraw Whiteboard UI:** Infinite dot-grid canvas, Paper Light & Dark Sketchboard dual themes, numbered floating tool dock (`1`–`3`, `F`, `D`), tactile offset ink shadows, interactive clickable 4-Levels-of-Harmony Hero Mind-Map, and **built-in Freehand Scratchpad (`D` / `Shift+D`)** with Pen, Marker, Sketch Box, Arrow, Eraser, Undo & PNG Export.
 - **150 Syllabus-Verified MCQs** across 5 modules:
   1. **Module 1:** Professional Ethics, Washington Accord (1989 / NBA India June 2014), 12 Graduate Attributes, 4 Guidelines of Value Education, Self-Exploration, 1–2–3 Priority & Human vs. Animal Consciousness
   2. **Module 2:** Harmony in Family & Human Relationships, Happiness vs. Harmony, 4 Aspects of Relationship, 9 Definite Feelings (Trust → Love) & Slide 8 Emotions Distinction

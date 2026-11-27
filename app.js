@@ -124,7 +124,7 @@
     } catch (_) {}
   }
 
-  // ==================== BUILT-IN EXCALIDRAW SCRATCHPAD ====================
+  // ==================== BUILT-IN SCRATCHPAD ====================
   const scratchpad = (() => {
     let canvas, ctx, wrap;
     let strokes = [];
@@ -135,7 +135,7 @@
     let dpr = 1;
 
     function resolveColor(c) {
-      if (c === "ink") return store.theme === "dark" ? "#eae6dc" : "#22211e";
+      if (c === "ink") return store.theme === "dark" ? "#f3f3f8" : "#1e1e24";
       return c;
     }
 
@@ -256,11 +256,11 @@
       const out = document.createElement("canvas");
       out.width = w; out.height = h;
       const octx = out.getContext("2d");
-      octx.fillStyle = store.theme === "dark" ? "#1b1a18" : "#fbfaf6";
+      octx.fillStyle = store.theme === "dark" ? "#121216" : "#faf9f5";
       octx.fillRect(0, 0, w, h);
       octx.drawImage(canvas, 0, 0);
       const a = document.createElement("a");
-      a.download = "hs401-notebook-sketch.png";
+      a.download = "hs401-sketchboard.png";
       a.href = out.toDataURL("image/png");
       a.click();
       showToast("Saved sketch as PNG");
@@ -329,7 +329,7 @@
       },
       syncTheme() {
         const inkBtn = document.querySelector('#sk-colors [data-sk-color="ink"]');
-        if (inkBtn) inkBtn.style.background = store.theme === "dark" ? "#eae6dc" : "#22211e";
+        if (inkBtn) inkBtn.style.background = store.theme === "dark" ? "#f3f3f8" : "#1e1e24";
         redraw();
       }
     };
@@ -342,7 +342,7 @@
     const active = container.querySelector(".tab-btn.active");
     if (!active) return;
     glider.style.width = `${active.offsetWidth}px`;
-    glider.style.transform = `translateX(${active.offsetLeft}px)`;
+    glider.style.transform = `translateX(${active.offsetLeft - 4}px)`;
   }
 
   function setHomeTab(target) {
@@ -359,7 +359,7 @@
     canvas.classList.remove("hidden");
     canvas.width = window.innerWidth; canvas.height = window.innerHeight;
     const ctx = canvas.getContext("2d");
-    const colors = ["#2c4c6e", "#35694e", "#b84a39", "#a17025", "#6b5380"];
+    const colors = ["#6965db", "#1971c2", "#1f8a4c", "#f59f00", "#e03131"];
     const parts = Array.from({ length: 46 }, () => ({
       x: canvas.width * (0.35 + Math.random() * 0.3), y: canvas.height * 0.25,
       vx: (Math.random() - 0.5) * 9, vy: -3 - Math.random() * 6,
@@ -404,14 +404,14 @@
     const icon = store.theme === "dark" ? "☀" : "☾";
     if ($("btn-theme-home")) $("btn-theme-home").textContent = icon;
     if ($("btn-theme-res")) $("btn-theme-res").textContent = icon;
-    if ($("pop-theme-state")) $("pop-theme-state").textContent = store.theme === "dark" ? "Sumi Night" : "Paper Light";
+    if ($("pop-theme-state")) $("pop-theme-state").textContent = store.theme === "dark" ? "Dark" : "Paper Light";
     scratchpad.syncTheme();
   }
 
   function toggleTheme() {
     store.theme = store.theme === "dark" ? "light" : "dark";
     applyTheme(); saveStore();
-    showToast(store.theme === "dark" ? "Sumi Night Paper" : "Tomoe River Light");
+    showToast(store.theme === "dark" ? "Dark Sketchboard" : "Paper Light Canvas");
   }
 
   function applyFontScale() { document.documentElement.style.setProperty("--q-scale", String(store.fontScale)); }
@@ -502,37 +502,7 @@
     }
 
     renderChapterGrid();
-    renderHeroLedger();
     updateMatchingCount();
-  }
-
-  function renderHeroLedger() {
-    const box = $("hero-mod-ledger");
-    if (!box) return;
-    const inkDots = ["var(--accent)", "var(--rose)", "var(--emerald)", "var(--violet)", "var(--amber)"];
-    box.innerHTML = "";
-    CHAPTERS.forEach((ch, idx) => {
-      const modQs = ALL_QUESTIONS.filter(q => q.moduleId === ch.id);
-      const mastered = modQs.filter(q => store.stats[q.id]?.lastCorrect === true).length;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "mini-mod-row";
-      btn.innerHTML = `
-        <span class="mini-mod-left">
-          <i class="ink-dot" style="background:${inkDots[idx % inkDots.length]}"></i>
-          <span class="mono" style="font-size:10.5px;color:var(--muted)">0${idx + 1}</span>
-          <span class="mini-mod-name">${ch.title}</span>
-        </span>
-        <span class="mini-mod-right">${mastered}/${modQs.length} ›</span>
-      `;
-      btn.addEventListener("click", () => {
-        startSession({
-          title: `${ch.code}: ${ch.title}`, mode: "practice", pool: modQs,
-          count: "all", secsPerQ: 0, negMark: 0, shuffleQ: true, shuffleOpt: true
-        });
-      });
-      box.appendChild(btn);
-    });
   }
 
   function renderChapterGrid() {
@@ -1276,7 +1246,7 @@
         <span><span class="kbd">S</span></span><span>Save / Bookmark</span>
         <span><span class="kbd">X</span></span><span>Clear response</span>
         <span><span class="kbd">F</span></span><span>Cheat-Sheet &amp; 10 Sketches</span>
-        <span><span class="kbd">D</span> / <span class="kbd">Shift+D</span></span><span>Open Excalidraw Scratchpad</span>
+        <span><span class="kbd">D</span> / <span class="kbd">Shift+D</span></span><span>Open Quick Scratchpad</span>
         <span><span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span></span><span>Switch Home Tool Dock tabs</span>
       </div>`,
       () => closeModal("modal-confirm"), "Got it"
@@ -1415,10 +1385,10 @@
     });
     $("rev-search").addEventListener("input", () => { reviewLimit = 25; renderReviewList(); });
 
-    [$("btn-open-formulas-home"), $("btn-open-formulas-exam"), $("btn-open-formulas-res")].forEach(b => {
+    [$("btn-open-formulas-home"), $("btn-open-formulas-exam"), $("btn-open-formulas-res"), $("btn-float-vault")].forEach(b => {
       if (b) b.addEventListener("click", () => openModal("modal-formulas"));
     });
-    [$("btn-open-sketch-home"), $("btn-open-sketch-exam"), $("btn-open-sketch-res")].forEach(b => {
+    [$("btn-open-sketch-home"), $("btn-open-sketch-exam"), $("btn-open-sketch-res"), $("btn-float-sketch")].forEach(b => {
       if (b) b.addEventListener("click", () => scratchpad.open());
     });
     $("btn-float-help").addEventListener("click", openShortcutsModal);
@@ -1456,7 +1426,7 @@
       }
       if (key === "?" && !anyModalOpen) { openShortcutsModal(); return; }
 
-      // Home screen Excalidraw numbered dock shortcuts (1/2/3)
+      // Home screen numbered dock shortcuts (1/2/3)
       if (!$("view-home").classList.contains("hidden") && !anyModalOpen) {
         if (key === "1") { setHomeTab("quick"); return; }
         if (key === "2") { setHomeTab("chapters"); return; }
